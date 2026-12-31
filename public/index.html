@@ -20,31 +20,31 @@
 
   <main>
     <section class="hero">
-      <svg class="pulse-line pulse-left" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,40 210,40 228,40 240,20 252,58 266,8 280,40 400,40"/><circle cx="400" cy="40" r="3"/></svg>
-      <svg class="pulse-line pulse-right" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="0" cy="40" r="3"/><polyline points="0,40 120,40 134,40 148,8 160,58 172,20 184,40 400,40"/></svg>
+      <svg class="pulse-line pulse-left" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><polyline class="pulse-base" pathLength="1000" points="0,40 210,40 228,40 240,20 252,58 266,8 280,40 400,40"/><polyline class="pulse-signal" pathLength="1000" points="0,40 210,40 228,40 240,20 252,58 266,8 280,40 400,40"/><circle cx="400" cy="40" r="3"/></svg>
+      <svg class="pulse-line pulse-right" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="0" cy="40" r="3"/><polyline class="pulse-base" pathLength="1000" points="0,40 120,40 134,40 148,8 160,58 172,20 184,40 400,40"/><polyline class="pulse-signal" pathLength="1000" points="0,40 120,40 134,40 148,8 160,58 172,20 184,40 400,40"/></svg>
       <div class="hero-inner">
         <span class="pill"><span data-icon="activity"></span>Webhook &amp; HTTP inspector</span>
         <h1>See every request<br /><span class="accent">the moment it lands.</span></h1>
         <p class="lead">A temporary endpoint for webhooks and HTTP requests.<br />Send anything, then inspect the headers, payload, and more in real time.</p>
-        <button class="btn btn-primary btn-lg" id="create-bin">Create a bin <span data-icon="arrowRight"></span></button>
+        <button class="btn btn-primary btn-lg btn-glow" id="create-bin">Create a bin <span data-icon="arrowRight"></span></button>
         <p class="hint">Bins are deleted after <span id="ttl">72</span> hours of inactivity</p>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-label"><span>How it works</span><span>01 — 03</span></div>
+      <div class="section-label" data-reveal><span>How it works</span><span>01 — 03</span></div>
       <div class="steps">
-        <article class="card step">
+        <article class="card step" data-reveal>
           <div class="step-top"><span class="icon-box" data-icon="link"></span><span class="step-no">01</span></div>
           <h3>Get a URL</h3>
           <p>Create a bin to get a unique endpoint. No account needed.</p>
         </article>
-        <article class="card step">
+        <article class="card step" data-reveal>
           <div class="step-top"><span class="icon-box" data-icon="terminal"></span><span class="step-no">02</span></div>
           <h3>Send requests</h3>
           <p>Point a webhook at your URL or send a request from your terminal.</p>
         </article>
-        <article class="card step">
+        <article class="card step" data-reveal>
           <div class="step-top"><span class="icon-box" data-icon="activity"></span><span class="step-no">03</span></div>
           <h3>Watch it live</h3>
           <p>Inspect headers, query parameters, and payloads as they arrive.</p>

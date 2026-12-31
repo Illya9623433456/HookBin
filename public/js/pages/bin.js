@@ -3,8 +3,8 @@ import { toCurl } from '../curl.js';
 import { icon } from '../icons.js';
 import { openResponseEditor } from '../responseEditor.js';
 import {
-  confirmDialog, copyText, escapeHtml, forgetBin, formatBytes, highlightJson, rememberBin, timeAgo, timeUtc, toast,
-  withLineNumbers,
+  confirmDialog, copyText, escapeHtml, forgetBin, formatBytes, highlightJson, prefersReducedMotion, rememberBin,
+  restartAnimation, timeAgo, timeUtc, toast, withLineNumbers,
 } from '../ui.js';
 
 const PAGE_SIZE = 50;
@@ -45,7 +45,10 @@ const state = {
   unseen: 0,
   hasMore: false,
   follow: true,
+  entering: new Set(),
 };
+
+const LEAVE_MS = 260;
 
 document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 
@@ -62,10 +65,18 @@ function setLive(mode) {
   els.footer.textContent = mode === 'live' ? 'Live capture active' : mode === 'offline' ? 'Capture stopped' : 'Reconnecting…';
 }
 
+function setCounter(el, value) {
+  const text = String(value);
+  if (el.textContent === text) return;
+  const changed = el.textContent !== '';
+  el.textContent = text;
+  if (changed) restartAnimation(el, 'bump');
+}
+
 function updateStats() {
-  els.total.textContent = state.bin.totalRequests;
-  els.kept.textContent = state.bin.storedRequests;
-  els.listCount.textContent = state.bin.storedRequests;
+  setCounter(els.total, state.bin.totalRequests);
+  setCounter(els.kept, state.bin.storedRequests);
+  setCounter(els.listCount, state.bin.storedRequests);
   els.clearAll.disabled = state.requests.length === 0;
   els.listFoot.hidden = state.requests.length === 0;
   els.showing.textContent = `Showing ${state.requests.length} of ${state.bin.storedRequests} requests`;
@@ -76,6 +87,7 @@ function updateStats() {
 function renderResponse() {
   const response = state.bin.response;
   const status = response?.status ?? 200;
+  if (els.respStatus.textContent !== String(status)) restartAnimation(els.respStatus, 'bump');
   els.respStatus.textContent = status;
   els.respStatus.dataset.class = String(status)[0];
   els.editResponse.innerHTML = `${icon('sliders')}${response ? 'Edit' : 'Customize'}`;
@@ -107,7 +119,7 @@ function renderList() {
   els.list.innerHTML = state.requests
     .map(
       (request) => `
-        <li>
+        <li class="${state.entering.has(request.id) ? 'enter' : ''}">
           <button class="request-row ${request.id === state.selectedId ? 'selected' : ''} ${state.fresh.has(request.id) ? 'fresh' : ''}" data-id="${request.id}">
             <span class="row-main">${methodBadge(request.method)}<span class="row-path mono">${escapeHtml(fullPath(request))}</span>${request.id === state.selectedId ? `<span class="row-chevron">${icon('chevron')}</span>` : ''}</span>
             <span class="row-meta mono"><span data-time="${request.receivedAt}">${timeAgo(request.receivedAt)}</span> · ${formatBytes(request.size)}${state.fresh.has(request.id) ? ' <span class="new-tag">● New</span>' : ''}</span>
@@ -115,7 +127,17 @@ function renderList() {
         </li>`
     )
     .join('');
+  state.entering.clear();
   updateStats();
+}
+
+function animateOut(items, done) {
+  if (!items.length || prefersReducedMotion()) return done();
+  items.forEach((li, index) => {
+    li.style.setProperty('--i', String(Math.min(index, 10)));
+    li.classList.add('leaving');
+  });
+  setTimeout(done, LEAVE_MS + Math.min(items.length - 1, 10) * 30);
 }
 
 function renderWaiting() {
@@ -134,7 +156,7 @@ function renderWaiting() {
       <p>Send a request to your endpoint to see it here in real time.</p>
       <div class="code-card">
         <div class="code-card-head caps"><span>${icon('terminal')} Send a test request</span><button class="btn btn-ghost btn-xs" data-copy-curl>${icon('copy')}Copy</button></div>
-        <pre class="mono"><span class="prompt">$</span> ${escapeHtml(curlExample())}</pre>
+        <pre class="mono"><span class="prompt">$</span> ${escapeHtml(curlExample())}<span class="caret"></span></pre>
       </div>
       <p class="connected"><span class="dot"></span>Connected and ready to receive</p>
     </div>`;
@@ -264,6 +286,7 @@ function onRequest(summary) {
   if (state.requests.some((r) => r.id === summary.id)) return;
   state.requests.unshift(summary);
   state.fresh.set(summary.id, Date.now());
+  state.entering.add(summary.id);
   state.bin.totalRequests += 1;
   state.bin.storedRequests = Math.min(state.bin.storedRequests + 1, state.bin.limits.maxRequests);
   if (state.requests.length > state.bin.limits.maxRequests) state.requests.length = state.bin.limits.maxRequests;
@@ -273,6 +296,11 @@ function onRequest(summary) {
 }
 
 function onDeleted({ id }) {
+  const li = els.list.querySelector(`[data-id="${id}"]`)?.closest('li');
+  animateOut(li ? [li] : [], () => removeRequest(id));
+}
+
+function removeRequest(id) {
   const index = state.requests.findIndex((r) => r.id === id);
   if (index === -1) return;
   state.requests.splice(index, 1);
@@ -286,12 +314,13 @@ function onDeleted({ id }) {
 }
 
 function onCleared() {
+  const rows = [...els.list.querySelectorAll('li:not(.list-empty)')];
   state.requests = [];
   state.details.clear();
   state.fresh.clear();
   state.bin.storedRequests = 0;
   state.hasMore = false;
-  showEmptyOrFirst();
+  animateOut(rows, showEmptyOrFirst);
 }
 
 function connect() {
@@ -320,6 +349,7 @@ function connect() {
   source.addEventListener('viewers', (e) => {
     const { count } = JSON.parse(e.data);
     els.viewers.hidden = false;
+    if (els.viewersText.textContent && els.viewersText.textContent !== `${count} watching`) restartAnimation(els.viewersText, 'bump');
     els.viewersText.textContent = `${count} watching`;
   });
 }
@@ -397,7 +427,19 @@ els.loadMore.addEventListener('click', async () => {
   renderList();
 });
 
-document.querySelector('#copy-url').addEventListener('click', () => copyText(els.url.value, 'Endpoint URL copied'));
+const copyButton = document.querySelector('#copy-url');
+const copyLabel = copyButton.innerHTML;
+let copyTimer;
+copyButton.addEventListener('click', async () => {
+  await copyText(els.url.value, 'Endpoint URL copied');
+  clearTimeout(copyTimer);
+  copyButton.innerHTML = `${icon('check')}Copied`;
+  copyButton.classList.add('copied');
+  copyTimer = setTimeout(() => {
+    copyButton.innerHTML = copyLabel;
+    copyButton.classList.remove('copied');
+  }, 1600);
+});
 
 els.editResponse.addEventListener('click', async () => {
   const result = await openResponseEditor({

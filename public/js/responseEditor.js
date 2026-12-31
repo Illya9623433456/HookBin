@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { escapeHtml, formatBytes } from './ui.js';
+import { closeDialog, escapeHtml, formatBytes, restartAnimation } from './ui.js';
 
 const STATUS_PRESETS = [200, 201, 202, 204, 400, 401, 403, 404, 429, 500, 502, 503];
 const DEFAULT_DRAFT = { status: 200, headers: [['Content-Type', 'application/json']], body: '{\n  "ok": true\n}', delayMs: 0 };
@@ -81,6 +81,7 @@ export function openResponseEditor({ current, limits, save, reset }) {
     function showErrors(messages) {
       errors.hidden = messages.length === 0;
       errors.innerHTML = messages.map((message) => `<li>${escapeHtml(message)}</li>`).join('');
+      if (messages.length) restartAnimation(errors, 'shake');
     }
 
     function syncStatus() {
@@ -118,8 +119,7 @@ export function openResponseEditor({ current, limits, save, reset }) {
     }
 
     function finish(result) {
-      dialog.close();
-      dialog.remove();
+      closeDialog(dialog);
       resolve(result);
     }
 
@@ -149,6 +149,7 @@ export function openResponseEditor({ current, limits, save, reset }) {
         if (draft.headers.length >= limits.maxHeaders) return showErrors([`At most ${limits.maxHeaders} headers are allowed`]);
         draft.headers.push(['', '']);
         renderHeaders();
+        rows.lastElementChild?.classList.add('enter');
         rows.querySelector('.header-row:last-child input')?.focus();
         return;
       }

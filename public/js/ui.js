@@ -72,6 +72,50 @@ export const withLineNumbers = (html) =>
     .map((line) => `<span class="line">${line || ' '}</span>`)
     .join('');
 
+export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function restartAnimation(el, className) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+  el.addEventListener('animationend', () => el.classList.remove(className), { once: true });
+}
+
+export function closeDialog(dialog) {
+  if (prefersReducedMotion()) {
+    dialog.close();
+    dialog.remove();
+    return;
+  }
+  dialog.classList.add('closing');
+  setTimeout(() => {
+    dialog.close();
+    dialog.remove();
+  }, 160);
+}
+
+export function revealOnScroll(elements) {
+  const items = [...elements];
+  if (!('IntersectionObserver' in window) || prefersReducedMotion()) return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+  );
+  items.forEach((el) => {
+    const siblings = [...(el.parentElement?.children ?? [])].filter((child) => child.hasAttribute('data-reveal'));
+    el.style.setProperty('--i', String(Math.max(0, siblings.indexOf(el))));
+    el.classList.add('reveal');
+    observer.observe(el);
+  });
+}
+
 export function confirmDialog({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel' }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
@@ -85,8 +129,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', cancel
       </div>`;
     document.body.append(dialog);
     const finish = (answer) => {
-      dialog.close();
-      dialog.remove();
+      closeDialog(dialog);
       resolve(answer);
     };
     dialog.addEventListener('click', (e) => {
