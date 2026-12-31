@@ -1,5 +1,5 @@
 import type { Readable } from 'node:stream';
-import { AppError } from './errors.ts';
+import { AppError, ValidationError } from './errors.ts';
 
 export interface ReadBodyResult {
   body: Buffer;
@@ -32,4 +32,13 @@ export function readBody(stream: Readable, { limit, hardLimit = limit * 20 }: { 
     stream.on('end', () => resolve({ body: Buffer.concat(chunks), size, truncated: size > kept }));
     stream.on('error', reject);
   });
+}
+
+export async function readJson(stream: Readable, limit: number): Promise<unknown> {
+  const { body } = await readBody(stream, { limit, hardLimit: limit });
+  try {
+    return JSON.parse(body.toString('utf8'));
+  } catch {
+    throw new ValidationError([{ field: 'body', message: 'Request body must be valid JSON' }]);
+  }
 }

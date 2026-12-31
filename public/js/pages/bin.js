@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { toCurl } from '../curl.js';
 import { icon } from '../icons.js';
+import { openResponseEditor } from '../responseEditor.js';
 import {
   confirmDialog, copyText, escapeHtml, forgetBin, formatBytes, highlightJson, rememberBin, timeAgo, timeUtc, toast,
   withLineNumbers,
@@ -21,6 +22,9 @@ const els = {
   total: document.querySelector('#stat-total'),
   kept: document.querySelector('#stat-kept'),
   limit: document.querySelector('#stat-limit'),
+  respStatus: document.querySelector('#resp-status'),
+  respSummary: document.querySelector('#resp-summary'),
+  editResponse: document.querySelector('#edit-response'),
   list: document.querySelector('#requests'),
   listCount: document.querySelector('#list-count'),
   listFoot: document.querySelector('#list-foot'),
@@ -67,6 +71,26 @@ function updateStats() {
   els.showing.textContent = `Showing ${state.requests.length} of ${state.bin.storedRequests} requests`;
   els.loadMore.hidden = !state.hasMore;
   document.title = `${state.unseen ? `(${state.unseen}) ` : ''}/h/${binId} – HookBin`;
+}
+
+function renderResponse() {
+  const response = state.bin.response;
+  const status = response?.status ?? 200;
+  els.respStatus.textContent = status;
+  els.respStatus.dataset.class = String(status)[0];
+  els.editResponse.innerHTML = `${icon('sliders')}${response ? 'Edit' : 'Customize'}`;
+  if (!response) {
+    els.respSummary.textContent = 'JSON {"ok":true,"id":…}';
+    return;
+  }
+  const type = response.headers.find(([name]) => name.toLowerCase() === 'content-type')?.[1] ?? (response.body ? 'text/plain' : null);
+  els.respSummary.textContent = [
+    type?.split(';')[0],
+    response.body ? formatBytes(new TextEncoder().encode(response.body).length) : 'empty body',
+    response.delayMs ? `${(response.delayMs / 1000).toFixed(1)} s delay` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function renderList() {
@@ -289,6 +313,10 @@ function connect() {
   source.addEventListener('request', (e) => onRequest(JSON.parse(e.data)));
   source.addEventListener('deleted', (e) => onDeleted(JSON.parse(e.data)));
   source.addEventListener('cleared', () => onCleared());
+  source.addEventListener('response', (e) => {
+    state.bin.response = JSON.parse(e.data).response;
+    renderResponse();
+  });
   source.addEventListener('viewers', (e) => {
     const { count } = JSON.parse(e.data);
     els.viewers.hidden = false;
@@ -371,8 +399,21 @@ els.loadMore.addEventListener('click', async () => {
 
 document.querySelector('#copy-url').addEventListener('click', () => copyText(els.url.value, 'Endpoint URL copied'));
 
+els.editResponse.addEventListener('click', async () => {
+  const result = await openResponseEditor({
+    current: state.bin.response,
+    limits: state.bin.limits.response,
+    save: (payload) => api(`/bins/${binId}/response`, { method: 'PUT', body: payload }),
+    reset: () => api(`/bins/${binId}/response`, { method: 'DELETE' }),
+  });
+  if (result === undefined) return;
+  state.bin.response = result;
+  renderResponse();
+  toast(result ? 'Response saved' : 'Response reset to default');
+});
+
 document.addEventListener('keydown', (e) => {
-  if (!['ArrowDown', 'ArrowUp', 'j', 'k'].includes(e.key) || e.target.closest('input, textarea') || !state.requests.length) return;
+  if (!['ArrowDown', 'ArrowUp', 'j', 'k'].includes(e.key) || e.target.closest('input, textarea, dialog') || !state.requests.length) return;
   e.preventDefault();
   const index = state.requests.findIndex((r) => r.id === state.selectedId);
   const step = e.key === 'ArrowDown' || e.key === 'j' ? 1 : -1;
@@ -408,6 +449,7 @@ async function init() {
   els.url.value = state.bin.url;
   els.ttl.textContent = `${state.bin.limits.ttlHours}h inactivity window`;
   els.limit.textContent = formatBytes(state.bin.limits.maxBodyBytes);
+  renderResponse();
 
   state.requests = await api(`/bins/${binId}/requests?limit=${PAGE_SIZE}`);
   state.hasMore = state.requests.length === PAGE_SIZE;

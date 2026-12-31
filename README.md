@@ -14,8 +14,9 @@ Built with **TypeScript on plain `node:http`** – no Express, no framework, **z
 - 🧱 **Byte-exact bodies** – binary bodies are stored as BLOBs and shown as a hex dump; text/JSON is pretty-printed with line numbers; forms are shown as a table
 - 🛡️ **Streaming body limit** – the body is read chunk by chunk: the first 512 KB are kept (marked as truncated), anything absurdly large gets `413` without buffering it in memory
 - 🧹 **Self-cleaning** – only the newest 100 requests per bin are kept, inactive bins are deleted after 72 hours
+- 🎛️ **Custom responses** – choose what the bin answers: status code, headers, body and a delay of up to 10 s. Test how your webhook sender handles `500`, `429 + Retry-After` or a slow endpoint – the request still shows up live the moment it arrives, while the sender waits
 - 📋 **Copy as cURL** – rebuild any captured request as a ready-to-run command
-- 🔒 **Secure by default** – raw bodies download as `application/octet-stream` + `nosniff` (no stored XSS from captured payloads), strict Content-Security-Policy on pages, path-traversal-safe static file server
+- 🔒 **Secure by default** – raw bodies download as `application/octet-stream` + `nosniff` (no stored XSS from captured payloads), strict Content-Security-Policy on pages, path-traversal-safe static file server. Custom responses are served with `Content-Security-Policy: sandbox`, so HTML set as a bin response cannot run scripts on HookBin's origin; headers like `Set-Cookie`, `Content-Length` or `Transfer-Encoding` cannot be overridden, and CR/LF in values is rejected (no header injection)
 - ⌨️ Keyboard navigation (↑/↓ or j/k), auto-follow of the newest request, unread count in the tab title
 
 ## Tech stack
@@ -92,7 +93,9 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:3000/h/<bin-id>/github/pus
 | `ANY` | `/h/:binId/*` | Capture endpoint – responds `200 {"ok":true,"id":…}` (`204` for preflights) |
 | `POST` | `/api/bins` | Create a bin → `201` with `id` and public `url` |
 | `GET` | `/api/bins/:binId` | Bin info, counters, limits, viewers |
-| `GET` | `/api/bins/:binId/stream` | Server-Sent Events: `request`, `deleted`, `cleared`, `viewers` |
+| `PUT` | `/api/bins/:binId/response` | Set the custom response `{ status, headers: [[name, value]], body, delayMs }` |
+| `DELETE` | `/api/bins/:binId/response` | Back to the default `{"ok":true,"id":…}` |
+| `GET` | `/api/bins/:binId/stream` | Server-Sent Events: `request`, `deleted`, `cleared`, `viewers`, `response` |
 | `GET` | `/api/bins/:binId/requests?limit=&before=` | Captured requests, newest first, cursor pagination |
 | `GET` | `/api/bins/:binId/requests/:id` | Full request with headers and body preview |
 | `GET` | `/api/bins/:binId/requests/:id/raw` | Raw body as a download |

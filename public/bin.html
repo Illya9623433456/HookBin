@@ -37,6 +37,12 @@
           <input class="mono" id="bin-url" readonly aria-label="Your endpoint URL" />
           <button class="btn btn-primary btn-sm" id="copy-url"><span data-icon="copy"></span>Copy</button>
         </div>
+        <div class="response-line">
+          <span class="response-label">Responds with</span>
+          <span class="status-code" id="resp-status" data-class="2">200</span>
+          <span class="response-summary mono" id="resp-summary">{"ok":true,"id":…}</span>
+          <button class="btn btn-ghost btn-xs" id="edit-response"><span data-icon="sliders"></span>Customize</button>
+        </div>
       </div>
       <dl class="stats">
         <div><dt>Received</dt><dd id="stat-total">0</dd></div>

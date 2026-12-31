@@ -25,6 +25,15 @@ const SCHEMA = `
     received_at  TEXT    NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS bin_responses (
+    bin_id     TEXT    PRIMARY KEY REFERENCES bins (id) ON DELETE CASCADE,
+    status     INTEGER NOT NULL,
+    headers    TEXT    NOT NULL,
+    body       TEXT    NOT NULL,
+    delay_ms   INTEGER NOT NULL,
+    updated_at TEXT    NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_requests_bin ON requests (bin_id, id);
   CREATE INDEX IF NOT EXISTS idx_bins_activity ON bins (last_activity_at);
 `;

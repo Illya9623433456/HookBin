@@ -2,15 +2,23 @@ import { NotFoundError, ValidationError } from '../http/errors.ts';
 import type { LiveHub } from '../live/liveHub.ts';
 import type { BinRepository } from '../repositories/binRepository.ts';
 import type { RequestRepository } from '../repositories/requestRepository.ts';
-import type { Bin, BodyPreview, CapturedRequest, Config, RequestSummary, StoredRequest } from '../types.ts';
+import type { ResponseRepository } from '../repositories/responseRepository.ts';
+import type { Bin, BinResponse, BodyPreview, CapturedRequest, Config, RequestSummary, StoredRequest } from '../types.ts';
 import { describeBody } from '../utils/bodyPreview.ts';
 import { createBinId, isBinId } from '../utils/ids.ts';
+import { parseResponseSettings, RESPONSE_LIMITS } from './responseRules.ts';
 
 const MAX_PAGE = 100;
 
 export interface BinDetails extends Bin {
   viewers: number;
-  limits: { maxBodyBytes: number; maxRequests: number; ttlHours: number };
+  response: BinResponse | null;
+  limits: {
+    maxBodyBytes: number;
+    maxRequests: number;
+    ttlHours: number;
+    response: typeof RESPONSE_LIMITS;
+  };
 }
 
 export type RequestDetails = Omit<StoredRequest, 'body'> & { body: BodyPreview };
@@ -18,12 +26,14 @@ export type RequestDetails = Omit<StoredRequest, 'body'> & { body: BodyPreview }
 export class BinService {
   #bins: BinRepository;
   #requests: RequestRepository;
+  #responses: ResponseRepository;
   #live: LiveHub;
   #config: Config;
 
-  constructor(bins: BinRepository, requests: RequestRepository, live: LiveHub, config: Config) {
+  constructor(bins: BinRepository, requests: RequestRepository, responses: ResponseRepository, live: LiveHub, config: Config) {
     this.#bins = bins;
     this.#requests = requests;
+    this.#responses = responses;
     this.#live = live;
     this.#config = config;
   }
@@ -38,10 +48,12 @@ export class BinService {
     return {
       ...bin,
       viewers: this.#live.viewers(bin.id),
+      response: this.#responses.find(bin.id),
       limits: {
         maxBodyBytes: this.#config.maxBodyBytes,
         maxRequests: this.#config.maxRequestsPerBin,
         ttlHours: this.#config.binTtlHours,
+        response: RESPONSE_LIMITS,
       },
     };
   }
@@ -55,6 +67,22 @@ export class BinService {
     const summary = this.#requests.add(binId, request, { keep: this.#config.maxRequestsPerBin });
     this.#live.publish(binId, { type: 'request', data: summary });
     return summary;
+  }
+
+  responseFor(binId: string): BinResponse | null {
+    return this.#responses.find(binId);
+  }
+
+  setResponse(binId: string, input: unknown): BinResponse {
+    this.ensureBin(binId);
+    const response = this.#responses.save(binId, parseResponseSettings(input));
+    this.#live.publish(binId, { type: 'response', data: { response } });
+    return response;
+  }
+
+  resetResponse(binId: string): void {
+    this.ensureBin(binId);
+    if (this.#responses.remove(binId)) this.#live.publish(binId, { type: 'response', data: { response: null } });
   }
 
   listRequests(binId: string, query: URLSearchParams): RequestSummary[] {

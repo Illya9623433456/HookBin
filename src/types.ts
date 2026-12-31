@@ -17,6 +17,17 @@ export interface Bin {
   storedRequests: number;
 }
 
+export interface ResponseSettings {
+  status: number;
+  headers: HeaderPair[];
+  body: string;
+  delayMs: number;
+}
+
+export interface BinResponse extends ResponseSettings {
+  updatedAt: string;
+}
+
 export interface RequestSummary {
   id: number;
   method: string;
@@ -55,4 +66,5 @@ export type LiveEvent =
   | { type: 'request'; data: RequestSummary }
   | { type: 'deleted'; data: { id: number } }
   | { type: 'cleared'; data: { deleted: number } }
-  | { type: 'viewers'; data: { count: number } };
+  | { type: 'viewers'; data: { count: number } }
+  | { type: 'response'; data: { response: BinResponse | null } };

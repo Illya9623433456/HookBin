@@ -31,7 +31,13 @@ describe('Bins', () => {
     const { body } = await app.request('GET', `/api/bins/${bin.id}`);
     assert.equal(body.totalRequests, 2);
     assert.equal(body.storedRequests, 2);
-    assert.deepEqual(body.limits, { maxBodyBytes: 512 * 1024, maxRequests: 100, ttlHours: 72 });
+    assert.equal(body.response, null);
+    assert.deepEqual(body.limits, {
+      maxBodyBytes: 512 * 1024,
+      maxRequests: 100,
+      ttlHours: 72,
+      response: { maxHeaders: 20, maxBodyBytes: 64 * 1024, maxDelayMs: 10_000 },
+    });
 
     assert.equal((await app.request('GET', '/api/bins/zzzzzzzz')).status, 404);
     assert.equal((await app.request('GET', '/api/bins/NOT-VALID')).status, 404);

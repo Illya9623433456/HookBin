@@ -10,6 +10,7 @@ import { createStaticHandler } from './http/static.ts';
 import { LiveHub } from './live/liveHub.ts';
 import { BinRepository } from './repositories/binRepository.ts';
 import { RequestRepository } from './repositories/requestRepository.ts';
+import { ResponseRepository } from './repositories/responseRepository.ts';
 import { registerApi } from './routes/api.ts';
 import { captureHandler } from './routes/capture.ts';
 import { BinService } from './services/binService.ts';
@@ -26,7 +27,7 @@ export function createServices(db: DatabaseSync, config: Config): Services {
   const liveHub = new LiveHub();
   return {
     liveHub,
-    binService: new BinService(new BinRepository(db), new RequestRepository(db), liveHub, config),
+    binService: new BinService(new BinRepository(db), new RequestRepository(db), new ResponseRepository(db), liveHub, config),
   };
 }
 

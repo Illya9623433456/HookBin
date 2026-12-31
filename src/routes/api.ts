@@ -1,3 +1,4 @@
+import { readJson } from '../http/body.ts';
 import { sendEmpty, sendJson } from '../http/respond.ts';
 import { publicOrigin } from '../http/request.ts';
 import type { Context, Router } from '../http/router.ts';
@@ -6,6 +7,7 @@ import type { BinService } from '../services/binService.ts';
 import type { Config, LiveEvent } from '../types.ts';
 
 const PING_EVERY_MS = 25_000;
+const RESPONSE_BODY_LIMIT = 256 * 1024;
 
 export function registerApi(router: Router, binService: BinService, liveHub: LiveHub, config: Config): void {
   const binUrl = (ctx: Context, id: string) => `${publicOrigin(ctx.req, config.trustProxy)}/h/${id}`;
@@ -22,6 +24,17 @@ export function registerApi(router: Router, binService: BinService, liveHub: Liv
   router.get('/api/bins/:binId', (ctx) => {
     const bin = binService.getBin(binId(ctx));
     sendJson(ctx.res, 200, { ...bin, url: binUrl(ctx, bin.id) });
+  });
+
+  router.put('/api/bins/:binId/response', async (ctx) => {
+    binService.ensureBin(binId(ctx));
+    const input = await readJson(ctx.req, RESPONSE_BODY_LIMIT);
+    sendJson(ctx.res, 200, binService.setResponse(binId(ctx), input));
+  });
+
+  router.delete('/api/bins/:binId/response', (ctx) => {
+    binService.resetResponse(binId(ctx));
+    sendEmpty(ctx.res);
   });
 
   router.get('/api/bins/:binId/requests', (ctx) => {
