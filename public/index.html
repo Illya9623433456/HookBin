@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <title>HookBin – inspect webhooks in real time</title>
+  <meta name="description" content="Get a temporary URL, send any HTTP request to it and watch headers, query and body arrive live." />
+  <script type="module" src="/js/pages/home.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo"><span class="logo-mark" data-icon="hook"></span>HookBin</a>
+    <span class="status-label"><span class="dot"></span>System online</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <svg class="pulse-line pulse-left" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,40 210,40 228,40 240,20 252,58 266,8 280,40 400,40"/><circle cx="400" cy="40" r="3"/></svg>
+      <svg class="pulse-line pulse-right" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="0" cy="40" r="3"/><polyline points="0,40 120,40 134,40 148,8 160,58 172,20 184,40 400,40"/></svg>
+      <div class="hero-inner">
+        <span class="pill"><span data-icon="activity"></span>Webhook &amp; HTTP inspector</span>
+        <h1>See every request<br /><span class="accent">the moment it lands.</span></h1>
+        <p class="lead">A temporary endpoint for webhooks and HTTP requests.<br />Send anything, then inspect the headers, payload, and more in real time.</p>
+        <button class="btn btn-primary btn-lg" id="create-bin">Create a bin <span data-icon="arrowRight"></span></button>
+        <p class="hint">Bins are deleted after <span id="ttl">72</span> hours of inactivity</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>How it works</span><span>01 — 03</span></div>
+      <div class="steps">
+        <article class="card step">
+          <div class="step-top"><span class="icon-box" data-icon="link"></span><span class="step-no">01</span></div>
+          <h3>Get a URL</h3>
+          <p>Create a bin to get a unique endpoint. No account needed.</p>
+        </article>
+        <article class="card step">
+          <div class="step-top"><span class="icon-box" data-icon="terminal"></span><span class="step-no">02</span></div>
+          <h3>Send requests</h3>
+          <p>Point a webhook at your URL or send a request from your terminal.</p>
+        </article>
+        <article class="card step">
+          <div class="step-top"><span class="icon-box" data-icon="activity"></span><span class="step-no">03</span></div>
+          <h3>Watch it live</h3>
+          <p>Inspect headers, query parameters, and payloads as they arrive.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="recent" hidden>
+      <div class="section-head"><h2>Your recent bins</h2><span class="caps" id="recent-count"></span></div>
+      <ul class="card recent-list" id="recent-list"></ul>
+    </section>
+  </main>
+
+  <footer class="footer"><span>HookBin <span class="sep">/</span> Webhook &amp; HTTP inspector</span><span class="caps">Bins expire after 72h</span></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
