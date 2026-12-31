@@ -1,5 +1,7 @@
 # 🪝 HookBin
 
+[![CI](https://github.com/Illya9623433456/HookBin/actions/workflows/ci.yml/badge.svg)](https://github.com/Illya9623433456/HookBin/actions/workflows/ci.yml)
+
 **Inspect webhooks and HTTP requests in real time.** Create a bin, get a unique URL, point Stripe, GitHub, your app or `curl` at it – every request (method, path, query, headers, body) appears in the browser the moment it lands.
 
 Built with **TypeScript on plain `node:http`** – no Express, no framework, **zero runtime dependencies**. Persistence with the built-in `node:sqlite`, live updates with **Server-Sent Events**.
@@ -47,6 +49,25 @@ Optional configuration – copy `.env.example` to `.env`:
 | `BIN_TTL_HOURS` | `72` | Inactive bins are deleted after this time |
 | `TRUST_PROXY` | `0` | Set to `1` behind a reverse proxy (uses `X-Forwarded-*`) |
 
+## Docker
+
+```bash
+docker build -t hookbin .
+docker run --rm -p 3000:3000 -v hookbin-data:/app/data hookbin
+```
+
+The image is `node:22-alpine` with only `src/` and `public/` – no dev dependencies, runs as the unprivileged `node` user, has a `HEALTHCHECK` on `/api/health` and shuts down gracefully on `SIGTERM`.
+
+## Deploy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Illya9623433456/HookBin)
+
+`render.yaml` describes the service (Docker runtime, health check, `TRUST_PROXY=1` so bin URLs use the public `https://` host). On the free plan the disk is ephemeral – bins live until the next restart or deploy, which is fine for a throwaway inspector.
+
+## Continuous integration
+
+GitHub Actions runs on every push and pull request: `npm run typecheck`, `npm test`, then builds the Docker image, starts it and smoke-tests it with a real captured request.
+
 ## Try it
 
 ```bash
@@ -54,6 +75,14 @@ curl -X POST http://localhost:3000/h/<bin-id>/github/push?ref=main \
   -H 'Content-Type: application/json' \
   -H 'X-GitHub-Event: push' \
   -d '{"event":"push","repository":"acme/api"}'
+```
+
+PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/h/<bin-id>/github/push?ref=main" `
+  -ContentType "application/json" -Headers @{ "X-GitHub-Event" = "push" } `
+  -Body '{"event":"push","repository":"acme/api"}'
 ```
 
 ## API
@@ -84,6 +113,9 @@ src/
   live/                LiveHub – pub/sub for SSE
 public/                frontend (index.html, bin.html, css, js)
 tests/                 node:test suites
+Dockerfile             production image
+render.yaml            Render blueprint
+.github/workflows/     CI pipeline
 ```
 
 ## Design decisions
